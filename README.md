@@ -76,3 +76,11 @@ python manage.py makemigrations --check --dry-run
 
 Новые задачи выполняются в ветках `feature/<название>` и объединяются с `main`
 через Pull Request.
+
+
+## Лабораторные 9 и 10 (добавлено)
+
+- **Agile / ЛЗ 9**: `/agile/` — проекты, спринты, Kanban, WIP, история переходов, реальные throughput/cycle time/p85 и CFD; отчёт CSV. Документация: `docs/LAB9_SPRINT_REPORT.md`.
+- **CI/CD / ЛЗ 10**: `/delivery/` — статусы GitHub Actions и прозрачная заготовка DORA; CI в `.github/workflows/ci.yml`, инструкции `docs/LAB10_DORA.md` и `docs/LAB10_RELEASE_PLAN.md`.
+- Запуск: `python -m pip install -r requirements.txt`, `python manage.py migrate`, `python manage.py test`, `python manage.py runserver`.
+- Нужен аккаунт Django: `python manage.py createsuperuser`. Данные настоящих спринтов/деплоев должны собираться на практике, не подменяйте их демонстрационными числами.

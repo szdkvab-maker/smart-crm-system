@@ -30,6 +30,10 @@
     <a href="{% url 'clients_list' %}" {% if kind == 'clients' %}aria-current="page"{% endif %}>{% include 'crm/icon.html' with name='users' %}Клиенты</a>
     <a href="{% url 'deals_list' %}" {% if kind == 'deals' %}aria-current="page"{% endif %}>{% include 'crm/icon.html' with name='briefcase' %}Сделки</a>
     <a href="{% url 'tasks_list' %}" {% if kind == 'tasks' %}aria-current="page"{% endif %}>{% include 'crm/icon.html' with name='check' %}Задачи</a>
+    <a href="{% url 'agile_projects' %}" {% if request.path|slice:":7" == "/agile/" %}aria-current="page"{% endif %}>▥ Agile · ЛЗ 9</a>
+    <a href="{% url 'delivery_dashboard' %}" {% if request.path|slice:":10" == "/delivery/" %}aria-current="page"{% endif %}>◈ CI/CD · ЛЗ 10</a>
+    <a href="{% url 'finance_dashboard' %}" {% if request.resolver_match.url_name == 'finance_dashboard' %}aria-current="page"{% endif %}>₸ Финансы · ЛЗ 8</a>
+    <a href="{% url 'finance_sla' %}" {% if request.resolver_match.url_name == 'finance_sla' %}aria-current="page"{% endif %}>◉ SLA и качество</a>
   </nav>
   {% endif %}
   <div class="sidebar-bottom"><div class="side-note"><span class="online-dot"></span>Всё важное — рядом<p>От первого знакомства<br>до успешной сделки.</p></div><button class="theme-toggle ghost" type="button">{% include 'crm/icon.html' with name='moon' %}<span>Сменить тему</span></button></div>
