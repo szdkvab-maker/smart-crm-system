@@ -10,7 +10,7 @@
   const sidebar = document.querySelector('#sidebar');
   const mobile = matchMedia('(max-width: 760px)');
   const syncMenu = () => { if (sidebar) sidebar.inert = mobile.matches && !document.body.classList.contains('menu-open'); };
-  mobile.addEventListener('change', syncMenu); syncMenu();
+  syncMenu();
   const closeMenu = () => {
     const wasOpen = document.body.classList.contains('menu-open');
     document.body.classList.remove('menu-open');
@@ -19,6 +19,10 @@
     syncMenu();
     if (wasOpen) menu?.focus();
   };
+  mobile.addEventListener('change', () => {
+    if (mobile.matches) syncMenu();
+    else closeMenu();
+  });
   menu?.addEventListener('click', () => {
     const open = !document.body.classList.contains('menu-open');
     document.body.classList.toggle('menu-open', open); menu.setAttribute('aria-expanded', String(open)); backdrop.hidden = !open; syncMenu();

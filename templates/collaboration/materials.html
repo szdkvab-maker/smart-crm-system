@@ -1,0 +1,32 @@
+{% extends 'base.html' %}{% load interface %}
+{% block content %}
+<a href="{% url 'collab_home' %}">{{ "Совместная работа"|ui }}</a>
+<h1>{{ task.title }}</h1>
+<p>{{ task.get_status_display }}{% if task.assignee %} · Исполнитель: {{ task.assignee.username }}{% endif %}</p>
+{% if task.description %}<p>{{ task.description }}</p>{% endif %}
+{% if assignees and task.status == 'pending' or assignees and task.status == 'approved' and not task.assignee_id %}
+<form method="post" action="{% url 'collab_task_review' task.pk 'approve' %}">{% csrf_token %}
+<label>Исполнитель <select name="assignee" required><option value="">Выберите участника</option>{% for member in assignees %}<option value="{{ member.username }}">{{ member.username }}</option>{% endfor %}</select></label>
+<button>{% if task.status == 'pending' %}Принять и назначить{% else %}Назначить{% endif %}</button></form>
+{% endif %}
+{% if task.assignee_id == request.user.pk %}
+{% if task.status == 'approved' %}<form method="post" action="{% url 'collab_task_advance' task.pk 'start' %}">{% csrf_token %}<button>Взять в работу</button></form>
+{% elif task.status == 'in_progress' %}<form method="post" action="{% url 'collab_task_advance' task.pk 'finish' %}">{% csrf_token %}<button>Отметить выполненной</button></form>{% endif %}
+{% endif %}
+<section class="panel"><h2>Материалы задачи</h2>
+<ul>{% for item in materials %}<li><a href="{% url 'collab_material_download' item.pk %}">{{ item.name }}</a> · {{ item.author.username }}</li>{% empty %}<li>Файлов пока нет.</li>{% endfor %}</ul>
+<form id="materials" method="post" enctype="multipart/form-data">{% csrf_token %}
+<p><label>Выбрать файлы <input type="file" name="files" multiple></label></p>
+<p><label>Выбрать папку <input type="file" name="folder" webkitdirectory multiple></label></p>
+<p>До 50 файлов и 20 МБ за одну загрузку.</p>
+<button>Добавить материалы</button></form></section>
+<script>
+document.getElementById('materials').addEventListener('formdata', event => {
+  for (const input of event.target.querySelectorAll('input[type=file]')) {
+    for (const file of input.files) {
+      event.formData.append('relative_name', file.webkitRelativePath || file.name);
+    }
+  }
+});
+</script>
+{% endblock %}

@@ -1,19 +1,27 @@
-{% extends 'base.html' %}
+{% extends 'base.html' %}{% load interface %}
 {% block content %}
 <div class="page-heading">
-  <div><p class="eyebrow">КАБИНЕТ КЛИЕНТА</p><h1>Мои заявки<span class="accent">.</span></h1><p class="muted">Статус решений администратора.</p></div>
+  <div><p class="eyebrow">{{ "КАБИНЕТ КЛИЕНТА"|ui }}</p><h1>{{ "Мои заявки"|ui }}<span class="accent">.</span></h1><p class="muted">{{ "Заявки на сделки и задачи и решения сотрудников."|ui }}</p></div>
   <div class="top-actions">
-    <a class="button" href="{% url 'portal_request_create' 'deal' %}">Запросить сделку</a>
-    <a class="button secondary" href="{% url 'portal_request_create' 'task' %}">Запросить задачу</a>
+    <a class="button" href="{% url 'portal_request_create' 'deal' %}">{{ "Запросить сделку"|ui }}</a>
+    <a class="button secondary" href="{% url 'portal_request_create' 'task' %}">{{ "Запросить задачу"|ui }}</a>
   </div>
 </div>
 <section class="panel">
-  <div class="section-heading"><h2>История заявок</h2><span class="count-pill">{{ requests|length }}</span></div>
+  <div class="section-heading"><h2>{{ "История заявок"|ui }}</h2><span class="count-pill">{{ requests|length }}</span></div>
   {% for item in requests %}
   <article class="activity-row">
-    <span><b>{{ item.title }}</b><small>{{ item.get_kind_display }} · {{ item.created_at|date:'d.m.Y H:i' }}</small>{% if item.description %}<small>{{ item.description }}</small>{% endif %}</span>
-    <strong>{{ item.get_status_display }}</strong>
+    <span><b>{{ item.title }}</b><small>{{ item.get_kind_display|ui }} · {{ "Подана"|ui }} {{ item.created_at|date:'d.m.Y H:i' }}</small>{% if item.description %}<small>{{ item.description }}</small>{% endif %}</span>
+    <span><strong>{{ item.get_status_display|ui }}</strong>
+      {% if item.status == 'pending' %}<small>{{ "Ожидает решения сотрудника."|ui }}</small>
+      {% else %}
+        {% if item.reviewed_at %}<small>{{ "Решение принято"|ui }} {{ item.reviewed_at|date:'d.m.Y H:i' }}</small>{% endif %}
+        {% if item.status == 'approved' %}
+          {% if item.kind == 'deal' %}<small>{{ "Создана сделка."|ui }}</small>{% else %}<small>{{ "Создана задача."|ui }}</small>{% endif %}
+        {% elif item.rejection_reason %}<small>{{ "Причина отказа:"|ui }} {{ item.rejection_reason }}</small>{% endif %}
+      {% endif %}
+    </span>
   </article>
-  {% empty %}<p class="muted">Заявок пока нет.</p>{% endfor %}
+  {% empty %}<p class="muted">{{ "Заявок пока нет."|ui }}</p>{% endfor %}
 </section>
 {% endblock %}

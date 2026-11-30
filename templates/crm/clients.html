@@ -1,4 +1,4 @@
-{% extends 'base.html' %}{% load crm_ui %}
+{% extends 'base.html' %}{% load interface %}{% load crm_ui %}
 {% block content %}
 <div class="page-heading"><div><p class="eyebrow">КАЖДЫЙ КЛИЕНТ — НОВАЯ ВОЗМОЖНОСТЬ</p><h1>Ваши клиенты<span class="accent">.</span> <span class="count-pill">{{ page_obj.paginator.count }}</span></h1><p class="muted">Люди и компании, с которыми растёт ваш бизнес.</p></div><a class="button" href="{% url 'clients_create' %}">+ Добавить клиента</a></div>
 <form class="filterbar panel" method="get">
@@ -8,7 +8,7 @@
   <input type="hidden" name="mode" value="{{ mode }}"><button class="secondary">Найти</button><a class="reset-filter" href="{% url 'clients_list' %}">Сбросить</a>
 </form>
 <div class="list-toolbar"><span class="muted">Наведите для деталей · Нажмите, чтобы открыть</span><div class="view-switch"><a href="?{{ query_string }}&mode=cards" {% if mode == 'cards' %}aria-current="true"{% endif %}>Карточки</a><a href="?{{ query_string }}&mode=table" {% if mode == 'table' %}aria-current="true"{% endif %}>Таблица</a></div></div>
-{% if mode == 'table' %}<div class="panel table-wrap"><table><thead><tr><th>Клиент</th><th>Тип</th><th>Телефон</th><th>Email</th><th>Сделки</th></tr></thead><tbody>{% for obj in objects %}<tr><td><a class="person-link" href="{% url 'clients_detail' obj.pk %}" data-client-panel>{% include 'crm/avatar.html' with customer=obj %}<b>{{ obj.name }}</b></a></td><td>{{ obj.get_kind_display }}</td><td>{{ obj.phone|default:"—" }}</td><td>{{ obj.email|default:"—" }}</td><td>{{ obj.deal_total|money }}</td></tr>{% empty %}<tr><td colspan="5" class="empty">Ничего не найдено. Измените фильтры или добавьте клиента.</td></tr>{% endfor %}</tbody></table></div>
+{% if mode == 'table' %}<div class="panel table-wrap"><table><thead><tr><th>Клиент</th><th>Тип</th><th>Телефон</th><th>Email</th><th>{{ "Сделки"|ui }}</th></tr></thead><tbody>{% for obj in objects %}<tr><td><a class="person-link" href="{% url 'clients_detail' obj.pk %}" data-client-panel>{% include 'crm/avatar.html' with customer=obj %}<b>{{ obj.name }}</b></a></td><td>{{ obj.get_kind_display }}</td><td>{{ obj.phone|default:"—" }}</td><td>{{ obj.email|default:"—" }}</td><td>{{ obj.deal_total|money }}</td></tr>{% empty %}<tr><td colspan="5" class="empty">Ничего не найдено. Измените фильтры или добавьте клиента.</td></tr>{% endfor %}</tbody></table></div>
 {% else %}
 <div class="client-grid">
 {% for obj in objects %}

@@ -1,14 +1,14 @@
-{% extends 'base.html' %}
+{% extends 'base.html' %}{% load interface %}
 {% block content %}
 <section class="panel narrow">
-  <p class="eyebrow">КАБИНЕТ КЛИЕНТА</p>
-  <h1>Заявка на регистрацию</h1>
-  <p class="muted">После проверки администратор откроет доступ к кабинету.</p>
+  <p class="eyebrow">{{ "КАБИНЕТ КЛИЕНТА"|ui }}</p>
+  <h1>{{ "Регистрация клиента"|ui }}</h1>
+  <p class="muted">{{ "Создайте аккаунт и подтвердите email шестизначным кодом. После подтверждения откроется личный кабинет. Сделки и задачи отправляются сотруднику на рассмотрение."|ui }}</p>
   <form method="post" class="record-form">
     {% csrf_token %}
     {{ form.as_p }}
-    <button type="submit">Отправить заявку</button>
+    <button type="submit">{{ "Зарегистрироваться"|ui }}</button>
   </form>
-  <p class="muted"><a href="{% url 'login' %}">Вернуться ко входу</a></p>
+  <p class="muted"><a href="{% url 'login' %}">{{ "Вернуться ко входу"|ui }}</a></p>
 </section>
 {% endblock %}

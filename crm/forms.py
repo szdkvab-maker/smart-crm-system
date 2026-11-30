@@ -113,6 +113,12 @@ class TaskForm(forms.ModelForm):
 
 
 class ClientRegistrationForm(forms.Form):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        from .templatetags.interface import label
+        for field in self.fields.values():
+            field.label = label(field.label)
+
     username = forms.CharField(label='Имя пользователя', max_length=150)
     email = forms.EmailField(label='Email')
     full_name = forms.CharField(label='Ваше имя', max_length=150)
@@ -147,19 +153,23 @@ class ClientRegistrationForm(forms.Form):
 
     @transaction.atomic
     def save(self):
+        # New clients can activate their own accounts; a staff member only
+        # manages subsequent deal/task requests, not registration.
+        owner = User.objects.filter(is_staff=True, is_active=True).order_by('pk').first()
         user = User.objects.create_user(
             username=self.cleaned_data['username'],
             email=self.cleaned_data['email'],
             password=self.cleaned_data['password1'],
             is_active=False,
         )
-        ClientPortalProfile.objects.create(user=user)
-        RegistrationRequest.objects.create(
-            user=user,
-            full_name=self.cleaned_data['full_name'],
+        client = Client.objects.create(
+            owner=owner or user,
+            name=self.cleaned_data['full_name'],
+            email=user.email,
             company=self.cleaned_data['company'],
             phone=self.cleaned_data['phone'],
         )
+        ClientPortalProfile.objects.create(user=user, client=client)
         return user
 
 
