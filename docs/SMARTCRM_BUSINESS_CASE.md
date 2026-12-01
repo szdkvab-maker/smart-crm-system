@@ -20,3 +20,7 @@
 ## Проверка
 
 Сценарий подбора и повторного подтверждения покрыт в `collaboration/tests.py`. Правила реализованы в `collaboration/supplies.py`. Заявки CRM обрабатываются в `crm/views.py`.
+
+## Материалы лабораторной 3
+
+[Устав и экономика](LAB03_CHARTER_AND_ECONOMICS.md) · [Модель](lab03_financial_model.py) · [Портфолио](COURSE_PORTFOLIO.md)
