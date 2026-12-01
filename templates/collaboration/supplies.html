@@ -1,6 +1,6 @@
 {% extends 'base.html' %}{% load interface %}{% block content %}
 <div class="supply-page"><h1>{% if supplier %}{{ "Кабинет поставщика"|ui }}{% else %}{{ "Поставки"|ui }}{% endif %}</h1>
-{% if not supplier %}<details class="panel"><summary>{{ "Помочь составить заявку"|ui }} · AI</summary><form method="post">{% csrf_token %}
+{% if not supplier and model_ai_enabled %}<details class="panel"><summary>{{ "Помочь составить заявку"|ui }} · AI</summary><form method="post">{% csrf_token %}
 <p><label>{{ "Опишите нужные товары"|ui }}<textarea required name="description" maxlength="800"></textarea></label></p><button name="action" value="draft">{{ "Подготовить черновик"|ui }}</button></form></details>{% endif %}
 <section class="panel"><h2>{% if supplier %}{{ "Новое предложение"|ui }}{% else %}{{ "Заявка на поставку"|ui }}{% endif %}</h2>
 {% if notice %}<p role="status">{{ notice }}</p>{% endif %}<form method="post">{% csrf_token %}<datalist id="product-names">{% for value in products %}<option value="{{ value }}"></option>{% endfor %}</datalist>

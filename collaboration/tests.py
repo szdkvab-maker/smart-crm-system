@@ -1,6 +1,6 @@
 from decimal import Decimal
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from .models import Company, CompanyMember, SharedDeal, SharedProject, ChangeRequest, TaskProposal
 
@@ -231,3 +231,17 @@ class SupplyFlowTests(TestCase):
         card.save()
         self.client.force_login(employee)
         self.assertEqual(self.client.get(detail).status_code, 404)
+
+    @override_settings(MODEL_AI_ENABLED=False)
+    def test_deployed_market_without_model(self):
+        from unittest.mock import patch
+        from .models import SupplyNeed
+        self.client.force_login(get_user_model().objects.create_user("deployed-store"))
+        self.assertNotContains(self.client.get(reverse("supply_market")), 'value="draft"')
+        self.assertEqual(self.client.get(reverse("ai_copilot")).status_code, 404)
+        self.assertEqual(self.client.get(reverse("lab13_pm")).status_code, 200)
+        with patch("collaboration.supplies.local_ollama") as model:
+            self.assertEqual(self.client.post(reverse("supply_market"), {"action":"draft"}).status_code, 404)
+            self.client.post(reverse("supply_market"), dict(name="Milk",package="1 l",city="City",date="2099-01-01",quantity=2))
+            self.assertTrue(SupplyNeed.objects.filter(buyer__username="deployed-store").exists())
+            model.assert_not_called()

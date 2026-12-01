@@ -1,5 +1,7 @@
 import json
 from decimal import Decimal
+from django.conf import settings
+from django.http import Http404
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
@@ -50,6 +52,8 @@ def market(request, supplier=False):
     notice = ""
     if request.method == "POST":
         if not supplier and request.POST.get("action") == "draft":
+            if not settings.MODEL_AI_ENABLED:
+                raise Http404
             prompt = request.POST.get("description", "").strip()[:800]
             answer = local_ollama("Извлеки из текста JSON с полями name (товар), package (фасовка), quantity (число упаковок), city (город). Пропусти неизвестные поля. Только JSON. Текст: " + prompt, timeout=90) if prompt else None
             try:

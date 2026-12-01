@@ -24,12 +24,14 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+MODEL_AI_ENABLED = not bool(os.environ.get("VERCEL"))
 ROOT_URLCONF = "smartcrm.urls"
 TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates",
     "DIRS": [BASE_DIR / "templates"], "APP_DIRS": True,
     "OPTIONS": {"context_processors": [
         "django.template.context_processors.request",
+        "smartcrm.features.template_features",
         "crm.templatetags.interface.language_context",
         "django.contrib.auth.context_processors.auth",
         "django.contrib.messages.context_processors.messages",

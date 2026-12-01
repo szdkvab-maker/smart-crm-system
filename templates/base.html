@@ -37,11 +37,11 @@
     <a href="{% url 'clients_list' %}" {% if kind == 'clients' %}aria-current="page"{% endif %}>{% include 'crm/icon.html' with name='users' %}{{ "Клиенты"|ui }}</a>
     <a href="{% url 'deals_list' %}" {% if kind == 'deals' %}aria-current="page"{% endif %}>{% include 'crm/icon.html' with name='briefcase' %}{{ "Сделки"|ui }}</a>
     <a href="{% url 'tasks_list' %}" {% if kind == 'tasks' %}aria-current="page"{% endif %}>{% include 'crm/icon.html' with name='check' %}{{ "Задачи"|ui }}</a>
-    <a href="{% url 'ai_copilot' %}" {% if request.resolver_match.url_name == 'ai_copilot' %}aria-current="page"{% endif %}>✦ AI Copilot</a>
+{% if model_ai_enabled %}    <a href="{% url 'ai_copilot' %}" {% if request.resolver_match.url_name == 'ai_copilot' %}aria-current="page"{% endif %}>✦ AI Copilot</a>{% endif %}
     <a href="{% url 'agile_projects' %}" {% if request.path|slice:":7" == "/agile/" %}aria-current="page"{% endif %}>▥ Agile</a>
     <a href="{% url 'delivery_dashboard' %}" {% if request.path|slice:":10" == "/delivery/" %}aria-current="page"{% endif %}>◈ CI/CD</a>
     <a href="{% url 'lab11_qa' %}" {% if request.path|slice:":14" == "/labs/quality/" %}aria-current="page"{% endif %}>✓ {{ "Качество"|ui }}</a>
-    <a href="{% url 'ai_workspace' %}" {% if request.path|slice:":16" == "/labs/workspace/" %}aria-current="page"{% endif %}>✦ AI Workspace</a>
+{% if model_ai_enabled %}    <a href="{% url 'ai_workspace' %}" {% if request.path|slice:":16" == "/labs/workspace/" %}aria-current="page"{% endif %}>✦ AI Workspace</a>{% endif %}
     <a href="{% url 'lab12_ai' %}" {% if request.path|slice:":9" == "/labs/ai/" %}aria-current="page"{% endif %}>◇ AI / Evals</a>
     <a href="{% url 'lab13_pm' %}" {% if request.path|slice:":9" == "/labs/pm/" %}aria-current="page"{% endif %}>◉ {{ "PM-ассистент"|ui }}</a>
     <a href="{% url 'finance_dashboard' %}" {% if request.resolver_match.url_name == 'finance_dashboard' %}aria-current="page"{% endif %}>₸ {{ "Финансы"|ui }}</a>
@@ -65,7 +65,7 @@
     </div>
     {% else %}
     <div class="top-actions">
-      <a class="button small secondary" href="{% url 'ai_copilot' %}">✦ AI Copilot</a>
+{% if model_ai_enabled %}      <a class="button small secondary" href="{% url 'ai_copilot' %}">✦ AI Copilot</a>{% endif %}
       <details class="dropdown"><summary class="button small">+ {{ "Создать"|ui }}</summary><div class="dropdown-content"><a href="{% url 'clients_create' %}">{{ "Клиента"|ui }}</a><a href="{% url 'deals_create' %}">{{ "Сделку"|ui }}</a><a href="{% url 'tasks_create' %}">{{ "Задачу"|ui }}</a></div></details>
       {% if user.is_staff %}<a class="button small secondary" href="{% url 'manage_requests' %}">{{ "Заявки клиентов"|ui }}</a>{% endif %}
       <details class="dropdown profile"><summary aria-label="{{ 'Меню профиля'|ui }}"><span class="mini-avatar">{{ user.username|slice:":1"|upper }}</span><span class="profile-name">{{ user.username }}</span></summary><div class="dropdown-content"><strong>{{ user.username }}</strong><small>{{ "Ваш аккаунт"|ui }}</small><form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="ghost">{{ "Выйти из аккаунта"|ui }}</button></form></div></details>
