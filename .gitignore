@@ -10,3 +10,6 @@ lab12_ollama_results.json
 .env.*
 !.env.example
 .ruff_cache/
+
+.vercel/
+staticfiles/
