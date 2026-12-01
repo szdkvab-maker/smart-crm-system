@@ -1,11 +1,11 @@
-{% extends 'base.html' %}
+{% extends 'base.html' %}{% load interface %}
 {% block content %}
 <div class="fin-page">
   <header class="fin-page-head">
     <div><p class="eyebrow">SMARTCRM / УПРАВЛЕНИЕ ПРОЕКТОМ / ЛЗ №8</p><h1>Финансовый обзор <span class="fin-spark">✦</span></h1><p class="muted">Бюджет, фактические расходы и юнит-экономика проекта в одном пространстве.</p></div>
     <div class="fin-head-actions"><a class="button secondary" href="{% url 'finance_export' %}?year={{ year }}" title="Экспортировать данные расходов в CSV">↓ Экспорт CSV</a><a class="button" href="{% url 'finance_new' %}">＋ Добавить статью</a></div>
   </header>
-  <div class="fin-tabs" aria-label="Разделы лабораторной"><a class="selected" aria-current="page" href="{% url 'finance_dashboard' %}">▦ Обзор бюджета</a><a href="{% url 'finance_sla' %}">◉ SLA и качество</a><a href="#fin-docs">▤ Документы</a></div>
+  <div class="fin-tabs" aria-label="Разделы лабораторной"><a class="selected" aria-current="page" href="{% url 'finance_dashboard' %}">▦ Обзор бюджета</a><a href="{% url 'finance_sla' %}">◉ {{ "SLA и качество"|ui }}</a><a href="#fin-docs">▤ Документы</a></div>
 
   <form class="fin-toolbar" method="get">
     <div><span class="fin-muted-kicker">ПЕРИОД ОТЧЁТА</span><label for="fin-year">Финансовый год</label></div>

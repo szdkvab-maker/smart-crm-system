@@ -51,6 +51,17 @@ class ClientPortalProfile(models.Model):
         return self.user.get_username()
 
 
+class EmailVerification(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="email_verification")
+    code_hash = models.CharField(max_length=128)
+    expires_at = models.DateTimeField()
+    sent_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    def __str__(self):
+        return self.user.email
+
+
 class RegistrationRequest(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "На рассмотрении"
@@ -143,6 +154,7 @@ class PortalRequest(models.Model):
         User, on_delete=models.SET_NULL, null=True, blank=True, related_name="reviewed_portal_requests",
     )
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    rejection_reason = models.CharField("Причина отказа", max_length=500, blank=True, default="")
     resulting_deal = models.OneToOneField(
         Deal, on_delete=models.SET_NULL, null=True, blank=True, related_name="portal_request",
     )

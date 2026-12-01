@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% load interface %}{% block content %}<div class="ag-page ag-form"><a href="{% url back %}">← Назад</a><section class="ag-card"><p class="eyebrow">SMARTCRM / ЛАБОРАТОРНАЯ</p><h1>{{ title }}</h1><form method="post">{% csrf_token %}{{ form.as_p }}<button type="submit">{{ "Сохранить"|ui }}</button></form></section></div>{% endblock %}

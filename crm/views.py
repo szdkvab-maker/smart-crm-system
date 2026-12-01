@@ -1,4 +1,9 @@
 from django.contrib import messages
+from django.contrib.auth import login, get_user_model
+from django.contrib.auth.hashers import check_password, make_password
+from django.conf import settings
+from django.core.mail import send_mail
+import secrets
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q, Sum, Count, F, Prefetch
 from django.core.paginator import Paginator
@@ -11,7 +16,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.http import HttpResponseForbidden
 from django.views.decorators.http import require_POST
 from .models import (
-    Client, ClientPortalProfile, Deal, PortalRequest, RegistrationRequest, Task,
+    Client, ClientPortalProfile, Deal, EmailVerification, PortalRequest, RegistrationRequest, Task,
 )
 from .forms import (
     ClientForm, ClientRegistrationForm, DealForm, PortalDealRequestForm,
@@ -83,6 +88,10 @@ def dashboard(request):
 @crm_user_required
 def listing(request, kind):
     model, _, title = RESOURCES[kind]
+    if kind in ("deals", "tasks") and request.GET.get("scope") == "shared":
+        from collaboration.views import visible_deals, assigned_tasks
+        shared = visible_deals(request.user).order_by("-pk") if kind == "deals" else assigned_tasks(request.user)
+        return render(request, "crm/list.html", {"objects": shared, "kind": kind, "title": title, "shared": True})
     objects = model.objects.filter(owner=request.user)
     q = request.GET.get('q', '').strip()
     if kind == 'clients' and q:
@@ -184,15 +193,83 @@ def delete(request, kind, pk):
     return render(request, 'crm/delete.html', {'object': obj, 'kind': kind, 'title': title})
 
 
+def _email_code(user, verification):
+    code = f"{secrets.randbelow(1000000):06d}"
+    now = timezone.now()
+    verification.code_hash = make_password(code)
+    verification.sent_at = now
+    verification.expires_at = now + timedelta(minutes=10)
+    verification.attempts = 0
+    # Persist the code before sending so SMTP failure cannot create a valid unrecorded code.
+    verification.save()
+    send_mail(
+        "Код подтверждения SmartCRM",
+        f"Код для подтверждения вашего email: {code}\nСрок действия: 10 минут. Никому не сообщайте код.",
+        settings.DEFAULT_FROM_EMAIL,
+        [user.email],
+        fail_silently=False,
+    )
+
+
 def client_registration(request):
     if request.user.is_authenticated:
         return redirect('portal_dashboard' if hasattr(request.user, 'portal_profile') else 'dashboard')
     form = ClientRegistrationForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
-        form.save()
-        messages.success(request, 'Заявка на регистрацию отправлена. Дождитесь решения администратора.')
-        return redirect('login')
+        try:
+            with transaction.atomic():
+                user = form.save()  # inactive until email verification
+                verification = EmailVerification(user=user)
+                _email_code(user, verification)
+        except Exception:
+            form.add_error(None, 'Не удалось отправить письмо. Проверьте SMTP и попробуйте позже.')
+        else:
+            request.session['pending_email_user_id'] = user.pk
+            messages.success(request, 'Код подтверждения отправлен на вашу почту.')
+            return redirect('verify_email')
     return render(request, 'registration/register.html', {'form': form, 'title': 'Регистрация'})
+
+
+def verify_email(request):
+    if request.user.is_authenticated:
+        return redirect('portal_dashboard' if hasattr(request.user, 'portal_profile') else 'dashboard')
+    user_id = request.session.get('pending_email_user_id')
+    verification = EmailVerification.objects.select_related('user').filter(user_id=user_id).first() if user_id else None
+    if verification is None or verification.user.is_active:
+        return redirect('client_registration')
+    if request.method == 'POST':
+        action = request.POST.get('action', 'verify')
+        if action == 'resend':
+            if (timezone.now() - verification.sent_at).total_seconds() < 60:
+                messages.error(request, 'Повторная отправка доступна через 60 секунд.')
+            else:
+                try:
+                    _email_code(verification.user, verification)
+                except Exception:
+                    messages.error(request, 'Не удалось отправить письмо. Попробуйте позже.')
+                else:
+                    messages.success(request, 'Новый код отправлен на почту.')
+            return redirect('verify_email')
+        code = request.POST.get('code', '').strip()
+        if timezone.now() > verification.expires_at:
+            messages.error(request, 'Срок действия кода истёк. Запросите новый код.')
+        elif verification.attempts >= 5:
+            messages.error(request, 'Превышено число попыток. Запросите новый код.')
+        elif not (len(code) == 6 and code.isascii() and code.isdigit() and check_password(code, verification.code_hash)):
+            verification.attempts += 1
+            verification.save(update_fields=['attempts'])
+            messages.error(request, 'Неверный код подтверждения.')
+        else:
+            with transaction.atomic():
+                user = verification.user
+                user.is_active = True
+                user.save(update_fields=['is_active'])
+                verification.delete()
+            request.session.pop('pending_email_user_id', None)
+            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+            messages.success(request, 'Почта подтверждена. Добро пожаловать в SmartCRM!')
+            return redirect('portal_dashboard')
+    return render(request, 'registration/verify_email.html', {'email': verification.user.email, 'title': 'Подтверждение почты'})
 
 
 @portal_user_required
@@ -278,12 +355,15 @@ def review_registration(request, pk, decision):
 @require_POST
 @transaction.atomic
 def review_portal_request(request, pk, decision):
-    portal_request = get_object_or_404(PortalRequest, pk=pk)
+    portal_request = get_object_or_404(PortalRequest.objects.select_for_update(), pk=pk)
     if portal_request.status != PortalRequest.Status.PENDING:
         return redirect('manage_requests')
     if decision == 'approve':
         profile = get_object_or_404(ClientPortalProfile, user=portal_request.requester, client__isnull=False)
-        client = profile.client
+        client = get_object_or_404(Client.objects.select_for_update(), pk=profile.client_id)
+        if client.owner_id == portal_request.requester_id:
+            client.owner = request.user
+            client.save(update_fields=['owner'])
         if portal_request.kind == PortalRequest.Kind.DEAL:
             deal = Deal.objects.create(
                 owner=client.owner,
@@ -304,6 +384,11 @@ def review_portal_request(request, pk, decision):
         portal_request.status = PortalRequest.Status.APPROVED
         messages.success(request, 'Заявка одобрена, запись добавлена в CRM.')
     elif decision == 'reject':
+        reason = request.POST.get('rejection_reason', '').strip()
+        if not reason or len(reason) > 500:
+            messages.error(request, 'Укажите причину отказа длиной до 500 символов.')
+            return redirect('manage_requests')
+        portal_request.rejection_reason = reason
         portal_request.status = PortalRequest.Status.REJECTED
         messages.success(request, 'Заявка отклонена.')
     else:
@@ -311,6 +396,6 @@ def review_portal_request(request, pk, decision):
     portal_request.reviewed_by = request.user
     portal_request.reviewed_at = timezone.now()
     portal_request.save(update_fields=[
-        'status', 'reviewed_by', 'reviewed_at', 'resulting_deal', 'resulting_task',
+        'status', 'reviewed_by', 'reviewed_at', 'rejection_reason', 'resulting_deal', 'resulting_task',
     ])
     return redirect('manage_requests')

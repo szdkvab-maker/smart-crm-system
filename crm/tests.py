@@ -1,6 +1,8 @@
 from decimal import Decimal
 from django.contrib.auth.models import User
-from django.test import Client as Browser, TestCase
+from django.test import Client as Browser, TestCase, override_settings
+from django.core import mail
+import re
 from .models import Client, ClientPortalProfile, Deal, PortalRequest, RegistrationRequest, Task
 
 
@@ -116,26 +118,108 @@ class CRMTests(TestCase):
         task.refresh_from_db()
         self.assertIsNone(task.client_id)
 
-    def test_client_registration_requires_staff_approval(self):
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_client_self_registration_and_email_verification(self):
         self.client.logout()
+        admin = User.objects.create_superuser('reviewer', 'reviewer@example.com', 'Admin-pass-2026!')
         response = self.client.post('/register/', {
             'username': 'newclient', 'email': 'client@example.com', 'full_name': 'New Client',
             'company': 'Client Co', 'phone': '123',
             'password1': 'Strong-pass-2026!', 'password2': 'Strong-pass-2026!',
         })
-        self.assertRedirects(response, '/accounts/login/')
-        registration = RegistrationRequest.objects.get(user__username='newclient')
-        self.assertFalse(registration.user.is_active)
+        self.assertRedirects(response, '/verify-email/')
+        new_user = User.objects.get(username='newclient')
+        self.assertFalse(new_user.is_active)
+        self.assertFalse(self.client.login(username='newclient', password='Strong-pass-2026!'))
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(self.client.get('/portal/').status_code, 302)
+        code = re.search(r'подтверждения вашего email: (\d{6})', mail.outbox[0].body).group(1)
+        response = self.client.post('/verify-email/', {'code': code})
+        self.assertRedirects(response, '/portal/')
+        new_user.refresh_from_db()
+        self.assertTrue(new_user.is_active)
+        self.assertFalse(new_user.is_staff)
+        self.assertEqual(new_user.portal_profile.client.name, 'New Client')
+        self.assertEqual(new_user.portal_profile.client.owner, admin)
+        self.assertFalse(RegistrationRequest.objects.filter(user=new_user).exists())
+        self.assertContains(self.client.get('/portal/'), 'Мои заявки')
+        self.assertNotContains(self.client.get('/portal/'), 'AI Copilot')
+        self.assertRedirects(self.client.get('/clients/'), '/portal/')
+        self.assertRedirects(self.client.get('/'), '/portal/')
+        self.client.logout()
+        self.assertTrue(self.client.login(username='newclient', password='Strong-pass-2026!'))
+        self.assertEqual(self.client.get('/portal/').status_code, 200)
 
-        admin = User.objects.create_superuser('reviewer', 'reviewer@example.com', 'Admin-pass-2026!')
-        reviewer = Browser()
-        reviewer.force_login(admin)
-        response = reviewer.post(f'/management/registrations/{registration.pk}/approve/')
-        self.assertRedirects(response, '/management/requests/')
-        registration.refresh_from_db()
-        self.assertEqual(registration.status, RegistrationRequest.Status.APPROVED)
-        self.assertTrue(registration.user.is_active)
-        self.assertEqual(registration.user.portal_profile.client.name, 'New Client')
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_registration_rejects_duplicate_email(self):
+        User.objects.create_superuser('reviewer', 'reviewer@example.com', 'Admin-pass-2026!')
+        self.client.logout()
+        data = {'username': 'newclient', 'email': 'client@example.com', 'full_name': 'New Client',
+                'password1': 'Strong-pass-2026!', 'password2': 'Strong-pass-2026!'}
+        self.client.post('/register/', data)
+        data['username'] = 'anotherclient'
+        response = self.client.post('/register/', data)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(User.objects.filter(email='client@example.com').count(), 1)
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_registration_without_staff_activates_by_email(self):
+        self.client.logout()
+        User.objects.filter(is_staff=True).delete()
+        response = self.client.post('/register/', {
+            'username': 'newclient', 'email': 'client@example.com', 'full_name': 'New Client',
+            'password1': 'Strong-pass-2026!', 'password2': 'Strong-pass-2026!',
+        })
+        self.assertRedirects(response, '/verify-email/')
+        new_user = User.objects.get(username='newclient')
+        self.assertFalse(new_user.is_active)
+        self.assertEqual(new_user.portal_profile.client.owner, new_user)
+        self.assertEqual(len(mail.outbox), 1)
+        code = re.search(r'(\d{6})', mail.outbox[0].body).group(1)
+        self.assertRedirects(self.client.post('/verify-email/', {'code': code}), '/portal/')
+        new_user.refresh_from_db()
+        self.assertTrue(new_user.is_active)
+        self.assertFalse(new_user.is_staff)
+
+    def test_first_approval_assigns_responsibility(self):
+        reviewer = User.objects.create_user('reviewer', is_staff=True)
+        second = User.objects.create_user('second-reviewer', is_staff=True)
+        for kind, model, listing in [('deal', Deal, '/deals/'), ('task', Task, '/tasks/')]:
+            with self.subTest(kind=kind):
+                customer = User.objects.create_user('customer-' + kind)
+                card = Client.objects.create(owner=customer, name='Customer ' + kind)
+                ClientPortalProfile.objects.create(user=customer, client=card)
+                self.client.force_login(reviewer)
+                rejected = PortalRequest.objects.create(requester=customer, kind=kind, title='Rejected')
+                reject_url = f'/management/requests/{rejected.pk}/reject/'
+                for invalid in ('', '   ', 'x' * 501):
+                    self.client.post(reject_url, {'rejection_reason': invalid})
+                    rejected.refresh_from_db()
+                    self.assertEqual(rejected.status, PortalRequest.Status.PENDING)
+                self.client.post(reject_url, {'rejection_reason': 'Уточните срок'})
+                rejected.refresh_from_db()
+                self.assertEqual(rejected.status, PortalRequest.Status.REJECTED)
+                self.client.force_login(customer)
+                self.assertContains(self.client.get('/portal/'), 'Причина отказа: Уточните срок')
+                card.refresh_from_db()
+                self.assertEqual(card.owner, customer)
+                for actor in (reviewer, second):
+                    self.client.force_login(actor)
+                    title = f'{kind} for {actor.username}'
+                    proposal = PortalRequest.objects.create(requester=customer, kind=kind, title=title)
+                    url = f'/management/requests/{proposal.pk}/approve/'
+                    self.assertRedirects(self.client.post(url), '/management/requests/')
+                    self.client.post(url)
+                    self.assertEqual(model.objects.get(client=card, title=title).owner, reviewer)
+                    card.refresh_from_db()
+                    self.assertEqual(card.owner, reviewer)
+                    self.client.force_login(customer)
+                    self.assertContains(self.client.get('/portal/'), 'Создана сделка.' if kind == 'deal' else 'Создана задача.')
+                    self.client.force_login(actor)
+                    if actor == reviewer:
+                        self.assertContains(self.client.get(listing), title)
+                    else:
+                        self.assertNotContains(self.client.get(listing), title)
 
     def test_client_requests_need_approval_and_cannot_access_crm(self):
         customer = User.objects.create_user('portaluser', password='Portal-pass-2026!')
@@ -174,3 +258,23 @@ class CRMTests(TestCase):
         self.assertEqual(Deal.objects.filter(title='Requested deal without amount').get().amount, Decimal('0'))
         self.assertEqual(Task.objects.get().title, 'Requested call')
         self.assertEqual(PortalRequest.objects.filter(status=PortalRequest.Status.APPROVED).count(), 3)
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_wrong_or_expired_code_cannot_activate(self):
+        from django.utils import timezone
+        from datetime import timedelta
+        from .models import EmailVerification
+        self.client.logout()
+        User.objects.create_superuser('adminmail', 'adminmail@example.com', 'Admin-pass-2026!')
+        self.client.post('/register/', {
+            'username': 'unverified', 'email': 'unverified@example.com', 'full_name': 'Example',
+            'password1': 'Strong-pass-2026!', 'password2': 'Strong-pass-2026!',
+        })
+        user = User.objects.get(username='unverified')
+        self.client.post('/verify-email/', {'code': '000000'})
+        self.assertFalse(User.objects.get(pk=user.pk).is_active)
+        verification = EmailVerification.objects.get(user=user)
+        verification.expires_at = timezone.now() - timedelta(seconds=1)
+        verification.save(update_fields=['expires_at'])
+        self.client.post('/verify-email/', {'code': '000000'})
+        self.assertFalse(User.objects.get(pk=user.pk).is_active)

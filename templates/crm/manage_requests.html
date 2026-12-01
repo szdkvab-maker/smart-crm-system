@@ -1,8 +1,8 @@
-{% extends 'base.html' %}
+{% extends 'base.html' %}{% load interface %}
 {% block content %}
-<div class="page-heading"><div><p class="eyebrow">УПРАВЛЕНИЕ ДОСТУПОМ И ЗАПРОСАМИ</p><h1>Заявки клиентов<span class="accent">.</span></h1><p class="muted">Одобрение регистрации создает карточку клиента; одобрение заявки добавляет сделку или задачу в CRM.</p></div></div>
+<div class="page-heading"><div><p class="eyebrow">УПРАВЛЕНИЕ ДОСТУПОМ И ЗАПРОСАМИ</p><h1>{{ "Заявки клиентов"|ui }}<span class="accent">.</span></h1><p class="muted">Одобрение регистрации создает карточку клиента; одобрение заявки добавляет сделку или задачу в CRM.</p></div></div>
 <section class="panel">
-  <div class="section-heading"><h2>Регистрация</h2><span class="count-pill">{{ registrations|length }}</span></div>
+  <div class="section-heading"><h2>{{ "Регистрация"|ui }}</h2><span class="count-pill">{{ registrations|length }}</span></div>
   {% for item in registrations %}
   <article class="activity-row">
     <span><b>{{ item.full_name }}</b><small>{{ item.user.username }} · {{ item.user.email }}</small><small>{{ item.company|default:'Компания не указана' }}{% if item.phone %} · {{ item.phone }}{% endif %}</small></span>
@@ -17,8 +17,8 @@
   <article class="activity-row">
     <span><b>{{ item.title }}</b><small>{{ item.get_kind_display }} · {{ item.requester.username }}{% if item.requester.portal_profile.client %} · {{ item.requester.portal_profile.client.name }}{% endif %}</small>{% if item.description %}<small>{{ item.description }}</small>{% endif %}{% if item.amount %}<small>Сумма: {{ item.amount }}</small>{% endif %}{% if item.due_date %}<small>Желаемый срок: {{ item.due_date|date:'d.m.Y' }}</small>{% endif %}</span>
     <span>{{ item.get_status_display }}</span>
-    {% if item.status == 'pending' %}<span class="top-actions"><form method="post" action="{% url 'review_portal_request' item.pk 'approve' %}">{% csrf_token %}<button type="submit">Одобрить</button></form><form method="post" action="{% url 'review_portal_request' item.pk 'reject' %}">{% csrf_token %}<button class="secondary" type="submit">Отклонить</button></form></span>{% endif %}
+    {% if item.status == 'pending' %}<span class="top-actions"><form method="post" action="{% url 'review_portal_request' item.pk 'approve' %}">{% csrf_token %}<button type="submit">Одобрить</button></form><form method="post" action="{% url 'review_portal_request' item.pk 'reject' %}">{% csrf_token %}<label for="reason-{{ item.pk }}">Причина отказа для клиента</label><textarea id="reason-{{ item.pk }}" name="rejection_reason" maxlength="500" required rows="2"></textarea><button class="secondary" type="submit">Отклонить</button></form></span>{% endif %}
   </article>
-  {% empty %}<p class="muted">Заявок пока нет.</p>{% endfor %}
+  {% empty %}<p class="muted">{{ "Заявок пока нет."|ui }}</p>{% endfor %}
 </section>
 {% endblock %}

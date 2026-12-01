@@ -1,74 +1,91 @@
-{% load static %}
+{% load static i18n interface %}{% get_current_language as lang %}
 <!doctype html>
-<html lang="ru">
+<html lang="{{ lang }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>{% block title %}{{ title|default:"Обзор" }} · SmartCRM{% endblock %}</title>
+  <title>{% block title %}{{ title|default:"Обзор"|ui }} · SmartCRM{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'css/ui.css' %}">
   <script src="{% static 'js/theme.js' %}"></script>
   <script defer src="{% static 'js/ui.js' %}?v=2"></script>
 </head>
 <body class="{% if not user.is_authenticated %}guest{% endif %}">
 {% include 'crm/icons.html' %}
-<a class="skip" href="#main">Перейти к содержимому</a>
+<a class="skip" href="#main">{{ "Перейти к содержимому"|ui }}</a>
 {% if user.is_authenticated %}
 <aside class="sidebar" id="sidebar">
-  <a class="brand" href="{% url 'dashboard' %}"><span class="brand-mark">S</span><span>Smart<span class="brand-accent">CRM</span><small>ЛЮДИ. СВЯЗИ. ВОЗМОЖНОСТИ.</small></span></a>
-  <div class="workspace"><span class="workspace-icon">{{ user.username|slice:":1"|upper }}</span><div>Моё пространство<small>Личная CRM</small></div><span class="online-dot"></span></div>
-  {% if user.client_portal %}
-  <p class="nav-caption">КАБИНЕТ КЛИЕНТА</p>
-  <nav aria-label="Кабинет клиента">
-    <a href="{% url 'portal_dashboard' %}" aria-current="page">Мои заявки</a>
-    <a href="{% url 'portal_request_create' 'deal' %}">Запросить сделку</a>
-    <a href="{% url 'portal_request_create' 'task' %}">Запросить задачу</a>
+  <a class="brand" href="{% url 'dashboard' %}"><svg class="brand-symbol" aria-hidden="true" width="43" height="40" viewBox="0 0 48 44" fill="currentColor">
+    <path id="brand-upper" d="M3 21 12 7Q15 2 22 2H45L39 10H24Q21 10 19 13L18 15H31L27 21Z"/>
+    <use href="#brand-upper" transform="rotate(180 24 22)"/>
+  </svg><span>Smart<span class="brand-accent">CRM</span><small>{{ "ЛЮДИ. СВЯЗИ. ВОЗМОЖНОСТИ."|ui }}</small></span></a>
+  <div class="workspace"><span class="workspace-icon">{{ user.username|slice:":1"|upper }}</span><div>{{ "Моё пространство"|ui }}<small>{{ "Личная CRM"|ui }}</small></div><span class="online-dot"></span></div>
+  {% if user.portal_profile %}
+  <p class="nav-caption">{{ "КАБИНЕТ КЛИЕНТА"|ui }}</p>
+  <p><a href="{% url 'supply_market' %}">{{ "Поставки"|ui }}</a> · <a href="{% url 'supplier_desk' %}">{{ "Поставщик"|ui }}</a></p>
+  <p><a href="{% url 'collab_home' %}">{{ "Совместная работа"|ui }}</a></p>
+  <nav aria-label="{{ 'Кабинет клиента'|ui }}">
+    <a href="{% url 'portal_dashboard' %}" aria-current="page">{{ "Мои заявки"|ui }}</a>
+    <a href="{% url 'portal_request_create' 'deal' %}">{{ "Запросить сделку"|ui }}</a>
+    <a href="{% url 'portal_request_create' 'task' %}">{{ "Запросить задачу"|ui }}</a>
   </nav>
   {% else %}
-  <p class="nav-caption">РАБОЧЕЕ ПРОСТРАНСТВО</p>
-  <nav aria-label="Главная навигация">
-    <a href="{% url 'dashboard' %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>{% include 'crm/icon.html' with name='grid' %}Обзор</a>
-    <a href="{% url 'clients_list' %}" {% if kind == 'clients' %}aria-current="page"{% endif %}>{% include 'crm/icon.html' with name='users' %}Клиенты</a>
-    <a href="{% url 'deals_list' %}" {% if kind == 'deals' %}aria-current="page"{% endif %}>{% include 'crm/icon.html' with name='briefcase' %}Сделки</a>
-    <a href="{% url 'tasks_list' %}" {% if kind == 'tasks' %}aria-current="page"{% endif %}>{% include 'crm/icon.html' with name='check' %}Задачи</a>
-    <a href="{% url 'agile_projects' %}" {% if request.path|slice:":7" == "/agile/" %}aria-current="page"{% endif %}>▥ Agile · ЛЗ 9</a>
-    <a href="{% url 'delivery_dashboard' %}" {% if request.path|slice:":10" == "/delivery/" %}aria-current="page"{% endif %}>◈ CI/CD · ЛЗ 10</a>
-    <a href="{% url 'finance_dashboard' %}" {% if request.resolver_match.url_name == 'finance_dashboard' %}aria-current="page"{% endif %}>₸ Финансы · ЛЗ 8</a>
-    <a href="{% url 'finance_sla' %}" {% if request.resolver_match.url_name == 'finance_sla' %}aria-current="page"{% endif %}>◉ SLA и качество</a>
+  <p class="nav-caption">{{ "РАБОЧЕЕ ПРОСТРАНСТВО"|ui }}</p>
+  <p><a href="{% url 'supply_market' %}">{{ "Поставки"|ui }}</a> · <a href="{% url 'supplier_desk' %}">{{ "Поставщик"|ui }}</a></p>
+  <p><a href="{% url 'collab_home' %}">{{ "Совместная работа"|ui }}</a></p>
+  <nav aria-label="{{ 'Главная навигация'|ui }}">
+    <a href="{% url 'dashboard' %}" {% if request.resolver_match.url_name == 'dashboard' %}aria-current="page"{% endif %}>{% include 'crm/icon.html' with name='grid' %}{{ "Обзор"|ui }}</a>
+    <a href="{% url 'clients_list' %}" {% if kind == 'clients' %}aria-current="page"{% endif %}>{% include 'crm/icon.html' with name='users' %}{{ "Клиенты"|ui }}</a>
+    <a href="{% url 'deals_list' %}" {% if kind == 'deals' %}aria-current="page"{% endif %}>{% include 'crm/icon.html' with name='briefcase' %}{{ "Сделки"|ui }}</a>
+    <a href="{% url 'tasks_list' %}" {% if kind == 'tasks' %}aria-current="page"{% endif %}>{% include 'crm/icon.html' with name='check' %}{{ "Задачи"|ui }}</a>
+{% if model_ai_enabled %}    <a href="{% url 'ai_copilot' %}" {% if request.resolver_match.url_name == 'ai_copilot' %}aria-current="page"{% endif %}>✦ AI Copilot</a>{% endif %}
+    <a href="{% url 'agile_projects' %}" {% if request.path|slice:":7" == "/agile/" %}aria-current="page"{% endif %}>▥ Agile</a>
+    <a href="{% url 'delivery_dashboard' %}" {% if request.path|slice:":10" == "/delivery/" %}aria-current="page"{% endif %}>◈ CI/CD</a>
+    <a href="{% url 'lab11_qa' %}" {% if request.path|slice:":14" == "/labs/quality/" %}aria-current="page"{% endif %}>✓ {{ "Качество"|ui }}</a>
+{% if model_ai_enabled %}    <a href="{% url 'ai_workspace' %}" {% if request.path|slice:":16" == "/labs/workspace/" %}aria-current="page"{% endif %}>✦ AI Workspace</a>{% endif %}
+    <a href="{% url 'lab12_ai' %}" {% if request.path|slice:":9" == "/labs/ai/" %}aria-current="page"{% endif %}>◇ AI / Evals</a>
+    <a href="{% url 'lab13_pm' %}" {% if request.path|slice:":9" == "/labs/pm/" %}aria-current="page"{% endif %}>◉ {{ "PM-ассистент"|ui }}</a>
+    <a href="{% url 'finance_dashboard' %}" {% if request.resolver_match.url_name == 'finance_dashboard' %}aria-current="page"{% endif %}>₸ {{ "Финансы"|ui }}</a>
+    <a href="{% url 'finance_sla' %}" {% if request.resolver_match.url_name == 'finance_sla' %}aria-current="page"{% endif %}>◉ {{ "SLA и качество"|ui }}</a>
   </nav>
   {% endif %}
-  <div class="sidebar-bottom"><div class="side-note"><span class="online-dot"></span>Всё важное — рядом<p>От первого знакомства<br>до успешной сделки.</p></div><button class="theme-toggle ghost" type="button">{% include 'crm/icon.html' with name='moon' %}<span>Сменить тему</span></button></div>
+  <div class="sidebar-bottom"><div class="side-note"><span class="online-dot"></span>{{ "Всё важное — рядом"|ui }}<p>{{ "От первого знакомства"|ui }}<br>{{ "до успешной сделки."|ui }}</p></div><button class="theme-toggle ghost" type="button">{% include 'crm/icon.html' with name='moon' %}<span>{{ "Сменить тему"|ui }}</span></button></div>
 </aside>
-<button class="sidebar-backdrop" type="button" aria-label="Закрыть меню" hidden></button>
+<button class="sidebar-backdrop" type="button" aria-label="{{ 'Закрыть меню'|ui }}" hidden></button>
 {% endif %}
 <div class="app-shell">
 <header class="topbar">
   <div class="topbar-inner">
     {% if user.is_authenticated %}
-    <button id="menu-toggle" class="icon-button mobile-only" aria-label="Открыть меню" aria-expanded="false" aria-controls="sidebar">{% include 'crm/icon.html' with name='menu' %}</button>
-    <span class="breadcrumb">Рабочее пространство <span>/</span> <b>{{ title|default:"Обзор" }}</b></span>
-    {% if user.client_portal %}
+    <button id="menu-toggle" class="icon-button mobile-only" aria-label="{{ 'Открыть меню'|ui }}" aria-expanded="false" aria-controls="sidebar">{% include 'crm/icon.html' with name='menu' %}</button>
+    <span class="breadcrumb">{{ "Рабочее пространство"|ui }} <span>/</span> <b>{{ title|default:"Обзор"|ui }}</b></span>
+    {% if user.portal_profile %}
     <div class="top-actions">
-      <a class="button small" href="{% url 'portal_request_create' 'deal' %}">Новая заявка</a>
-      <details class="dropdown profile"><summary aria-label="Меню профиля"><span class="mini-avatar">{{ user.username|slice:":1"|upper }}</span><span class="profile-name">{{ user.username }}</span></summary><div class="dropdown-content"><strong>{{ user.username }}</strong><small>Кабинет клиента</small><form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="ghost">Выйти из аккаунта</button></form></div></details>
+      <a class="button small" href="{% url 'portal_request_create' 'deal' %}">{{ "Новая заявка"|ui }}</a>
+      <details class="dropdown profile"><summary aria-label="{{ 'Меню профиля'|ui }}"><span class="mini-avatar">{{ user.username|slice:":1"|upper }}</span><span class="profile-name">{{ user.username }}</span></summary><div class="dropdown-content"><strong>{{ user.username }}</strong><small>{{ "Кабинет клиента"|ui }}</small><form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="ghost">{{ "Выйти из аккаунта"|ui }}</button></form></div></details>
     </div>
     {% else %}
     <div class="top-actions">
-      <details class="dropdown"><summary class="button small">+ Создать</summary><div class="dropdown-content"><a href="{% url 'clients_create' %}">Клиента</a><a href="{% url 'deals_create' %}">Сделку</a><a href="{% url 'tasks_create' %}">Задачу</a></div></details>
-      {% if user.is_staff %}<a class="button small secondary" href="{% url 'manage_requests' %}">Заявки клиентов</a>{% endif %}
-      <details class="dropdown profile"><summary aria-label="Меню профиля"><span class="mini-avatar">{{ user.username|slice:":1"|upper }}</span><span class="profile-name">{{ user.username }}</span></summary><div class="dropdown-content"><strong>{{ user.username }}</strong><small>Ваш аккаунт</small><form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="ghost">Выйти из аккаунта</button></form></div></details>
+{% if model_ai_enabled %}      <a class="button small secondary" href="{% url 'ai_copilot' %}">✦ AI Copilot</a>{% endif %}
+      <details class="dropdown"><summary class="button small">+ {{ "Создать"|ui }}</summary><div class="dropdown-content"><a href="{% url 'clients_create' %}">{{ "Клиента"|ui }}</a><a href="{% url 'deals_create' %}">{{ "Сделку"|ui }}</a><a href="{% url 'tasks_create' %}">{{ "Задачу"|ui }}</a></div></details>
+      {% if user.is_staff %}<a class="button small secondary" href="{% url 'manage_requests' %}">{{ "Заявки клиентов"|ui }}</a>{% endif %}
+      <details class="dropdown profile"><summary aria-label="{{ 'Меню профиля'|ui }}"><span class="mini-avatar">{{ user.username|slice:":1"|upper }}</span><span class="profile-name">{{ user.username }}</span></summary><div class="dropdown-content"><strong>{{ user.username }}</strong><small>{{ "Ваш аккаунт"|ui }}</small><form action="{% url 'logout' %}" method="post">{% csrf_token %}<button class="ghost">{{ "Выйти из аккаунта"|ui }}</button></form></div></details>
     </div>
     {% endif %}
     {% else %}<a class="brand" href="{% url 'login' %}">SmartCRM</a>{% endif %}
+    <form class="locale-picker" action="{% url 'set_language' %}" method="post">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {% for code,label in language_choices %}<button type="submit" name="language" value="{{ code }}" lang="{{ code }}" aria-pressed="{% if lang == code %}true{% else %}false{% endif %}">{{ label }}</button>{% endfor %}
+    </form>
   </div>
 </header>
 <main id="main" class="container" tabindex="-1">
-  <div class="toast-stack" aria-live="polite">{% for message in messages %}<div class="notice"><span>{{ message }}</span><button type="button" class="dismiss icon-button" aria-label="Закрыть уведомление">×</button></div>{% endfor %}</div>
+  <div class="toast-stack" aria-live="polite">{% for message in messages %}<div class="notice"><span>{{ message }}</span><button type="button" class="dismiss icon-button" aria-label="{{ 'Закрыть уведомление'|ui }}">×</button></div>{% endfor %}</div>
   {% block content %}{% endblock %}
 </main>
-<footer class="container"><span>SmartCRM <b>·</b> Ваши отношения с клиентами</span><span>Создано для малого бизнеса</span></footer>
+<footer class="container"><span>SmartCRM <b>·</b> {{ "Ваши отношения с клиентами"|ui }}</span><span>{{ "Создано для малого бизнеса"|ui }}</span></footer>
 </div>
-<dialog id="client-drawer" class="drawer" aria-label="Карточка клиента">
-  <div class="drawer-top"><span class="eyebrow">ПРОФИЛЬ КЛИЕНТА</span><button class="icon-button drawer-close" aria-label="Закрыть карточку">×</button></div>
+<dialog id="client-drawer" class="drawer" aria-label="{{ 'Карточка клиента'|ui }}">
+  <div class="drawer-top"><span class="eyebrow">{{ "ПРОФИЛЬ КЛИЕНТА"|ui }}</span><button class="icon-button drawer-close" aria-label="{{ 'Закрыть карточку'|ui }}">×</button></div>
   <div id="drawer-content" aria-live="polite"></div>
 </dialog>
 </body></html>
